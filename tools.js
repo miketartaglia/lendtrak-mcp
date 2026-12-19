@@ -1,0 +1,121 @@
+"use strict";
+
+/*
+    Shared tool definitions for the Lendtrak MCP server. Used by both the
+    local stdio entry point (index.js, one fixed API key from the
+    environment) and the hosted HTTP entry point (http-server.js, a
+    different API key per incoming request) -- the tools themselves don't
+    care which transport or which key, so they're defined once here.
+*/
+
+const { z } = require("zod");
+
+function registerTools(server, { apiKey, baseUrl }) {
+    async function apiGet(path) {
+        const response = await fetch(`${baseUrl}${path}`, {
+            headers: { Authorization: `Bearer ${apiKey}` }
+        });
+
+        const body = await response.json().catch(() => null);
+
+        if (!response.ok) {
+            const message = (body && (body.details || body.error)) || `HTTP ${response.status}`;
+            throw new Error(message);
+        }
+
+        return body;
+    }
+
+    function textResult(data) {
+        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+    }
+
+    function errorResult(err) {
+        return {
+            content: [{ type: "text", text: `Error: ${err.message}` }],
+            isError: true
+        };
+    }
+
+    server.registerTool(
+        "list_loans",
+        {
+            title: "List Loans",
+            description: "Lists every active loan in your Lendtrak account.",
+            inputSchema: {}
+        },
+        async () => {
+            try {
+                return textResult(await apiGet("/api/v1/loans"));
+            } catch (err) {
+                return errorResult(err);
+            }
+        }
+    );
+
+    server.registerTool(
+        "get_loan",
+        {
+            title: "Get Loan",
+            description: "Gets the full detail of a single loan, including the borrower name and loan type.",
+            inputSchema: { loan_id: z.string().describe("The loan's loan_id, from list_loans") }
+        },
+        async ({ loan_id }) => {
+            try {
+                return textResult(await apiGet(`/api/v1/loans/${encodeURIComponent(loan_id)}`));
+            } catch (err) {
+                return errorResult(err);
+            }
+        }
+    );
+
+    server.registerTool(
+        "list_loan_payments",
+        {
+            title: "List Loan Payments",
+            description: "Lists every recorded payment for a single loan, newest first.",
+            inputSchema: { loan_id: z.string().describe("The loan's loan_id, from list_loans") }
+        },
+        async ({ loan_id }) => {
+            try {
+                return textResult(await apiGet(`/api/v1/loans/${encodeURIComponent(loan_id)}/payments`));
+            } catch (err) {
+                return errorResult(err);
+            }
+        }
+    );
+
+    server.registerTool(
+        "list_loan_notes",
+        {
+            title: "List Loan Notes",
+            description: "Lists every note on a single loan, newest first.",
+            inputSchema: { loan_id: z.string().describe("The loan's loan_id, from list_loans") }
+        },
+        async ({ loan_id }) => {
+            try {
+                return textResult(await apiGet(`/api/v1/loan-notes/${encodeURIComponent(loan_id)}`));
+            } catch (err) {
+                return errorResult(err);
+            }
+        }
+    );
+
+    server.registerTool(
+        "list_deal_requests",
+        {
+            title: "List Deal Requests",
+            description: "Lists every Deal Analyzer deal request submitted by a borrower for review.",
+            inputSchema: {}
+        },
+        async () => {
+            try {
+                return textResult(await apiGet("/api/v1/deal-requests"));
+            } catch (err) {
+                return errorResult(err);
+            }
+        }
+    );
+}
+
+module.exports = { registerTools };

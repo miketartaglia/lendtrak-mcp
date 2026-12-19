@@ -1,0 +1,19 @@
+{
+  "name": "lendtrak-mcp",
+  "version": "1.0.0",
+  "description": "MCP server exposing a Lendtrak tenant's own loan data to an MCP client (e.g. Claude Desktop/Code), authenticated with a self-service Lendtrak API key.",
+  "private": true,
+  "main": "index.js",
+  "bin": {
+    "lendtrak-mcp": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "start:http": "node http-server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "express": "^5.2.1",
+    "zod": "^3.25.0"
+  }
+}
