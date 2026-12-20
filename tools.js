@@ -26,6 +26,26 @@ function registerTools(server, { apiKey, baseUrl }) {
         return body;
     }
 
+    async function apiPost(path, payload) {
+        const response = await fetch(`${baseUrl}${path}`, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${apiKey}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const body = await response.json().catch(() => null);
+
+        if (!response.ok) {
+            const message = (body && (body.details || body.error)) || `HTTP ${response.status}`;
+            throw new Error(message);
+        }
+
+        return body;
+    }
+
     function textResult(data) {
         return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
     }
@@ -95,6 +115,27 @@ function registerTools(server, { apiKey, baseUrl }) {
         async ({ loan_id }) => {
             try {
                 return textResult(await apiGet(`/api/v1/loan-notes/${encodeURIComponent(loan_id)}`));
+            } catch (err) {
+                return errorResult(err);
+            }
+        }
+    );
+
+    server.registerTool(
+        "create_loan_note",
+        {
+            title: "Create Loan Note",
+            description: "Adds a new note to a single loan.",
+            inputSchema: {
+                loan_id: z.string().describe("The loan's loan_id, from list_loans"),
+                note_text: z.string().describe("The text of the note to add")
+            }
+        },
+        async ({ loan_id, note_text }) => {
+            try {
+                return textResult(
+                    await apiPost(`/api/v1/loan-notes/${encodeURIComponent(loan_id)}`, { note_text })
+                );
             } catch (err) {
                 return errorResult(err);
             }

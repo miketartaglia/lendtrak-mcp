@@ -1,6 +1,6 @@
 # lendtrak-mcp
 
-An MCP server that gives an MCP client (Claude Desktop, Claude Code, Claude.ai, etc.) read-only access to your own Lendtrak loan data, authenticated with your own self-service API key.
+An MCP server that gives an MCP client (Claude Desktop, Claude Code, Claude.ai, etc.) access to your own Lendtrak loan data, authenticated with your own self-service API key.
 
 Each Lendtrak tenant generates and uses their own key — this server never sees or touches any other tenant's data.
 
@@ -68,9 +68,10 @@ Add this to `claude_desktop_config.json`'s `mcpServers` object:
 - `get_loan` — full detail on one loan (pass its `loan_id`).
 - `list_loan_payments` — every payment recorded on one loan.
 - `list_loan_notes` — every note on one loan.
+- `create_loan_note` — adds a new note to one loan.
 - `list_deal_requests` — every Deal Analyzer submission awaiting or past review.
 
-Read-only for now. Revoke a key any time from the same Settings > API Access page — it stops working immediately, on either the hosted or local connection.
+Revoke a key any time from the same Settings > API Access page — it stops working immediately, on either the hosted or local connection.
 
 ## Running the hosted server yourself (maintainers)
 
