@@ -126,6 +126,33 @@ function registerTools(server, { apiKey, baseUrl }) {
     );
 
     server.registerTool(
+        "record_payment",
+        {
+            title: "Record Payment",
+            description: "Records a new payment against a loan. Splits it into principal/interest automatically for amortizing loans; for interest-only/simple-interest loans the whole amount is recorded as interest.",
+            inputSchema: {
+                loan_id: z.string().describe("The loan's loan_id, from list_loans"),
+                payment_date: z.string().describe("The date the payment was made, as YYYY-MM-DD"),
+                payment_amount: z.number().positive().describe("The payment amount, in dollars"),
+                notes: z.string().optional().describe("Optional free-text note about the payment")
+            }
+        },
+        async ({ loan_id, payment_date, payment_amount, notes }) => {
+            try {
+                return textResult(
+                    await apiPost(`/api/v1/loans/${encodeURIComponent(loan_id)}/payments`, {
+                        payment_date,
+                        payment_amount,
+                        notes
+                    })
+                );
+            } catch (err) {
+                return errorResult(err);
+            }
+        }
+    );
+
+    server.registerTool(
         "set_payment_posted",
         {
             title: "Set Payment Posted",

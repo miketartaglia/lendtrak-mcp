@@ -67,6 +67,8 @@ Add this to `claude_desktop_config.json`'s `mcpServers` object:
 - `list_loans` — every active loan in your account.
 - `get_loan` — full detail on one loan (pass its `loan_id`).
 - `list_loan_payments` — every payment recorded on one loan.
+- `record_payment` — records a new payment against a loan (date, amount, optional note).
+- `set_payment_posted` — marks a payment posted or unposted.
 - `list_loan_notes` — every note on one loan.
 - `create_loan_note` — adds a new note to one loan.
 - `list_deal_requests` — every Deal Analyzer submission awaiting or past review.
