@@ -46,6 +46,26 @@ function registerTools(server, { apiKey, baseUrl }) {
         return body;
     }
 
+    async function apiPatch(path, payload) {
+        const response = await fetch(`${baseUrl}${path}`, {
+            method: "PATCH",
+            headers: {
+                Authorization: `Bearer ${apiKey}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const body = await response.json().catch(() => null);
+
+        if (!response.ok) {
+            const message = (body && (body.details || body.error)) || `HTTP ${response.status}`;
+            throw new Error(message);
+        }
+
+        return body;
+    }
+
     function textResult(data) {
         return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
     }
@@ -99,6 +119,29 @@ function registerTools(server, { apiKey, baseUrl }) {
         async ({ loan_id }) => {
             try {
                 return textResult(await apiGet(`/api/v1/loans/${encodeURIComponent(loan_id)}/payments`));
+            } catch (err) {
+                return errorResult(err);
+            }
+        }
+    );
+
+    server.registerTool(
+        "set_payment_posted",
+        {
+            title: "Set Payment Posted",
+            description: "Marks a payment as posted or unposted. Use this once the payment has actually shown up in the bank account, not when the borrower just says it's coming.",
+            inputSchema: {
+                payment_id: z.string().describe("The payment's payment_id, from list_loan_payments"),
+                is_posted: z.boolean().describe("true to mark the payment posted, false to unmark it")
+            }
+        },
+        async ({ payment_id, is_posted }) => {
+            try {
+                return textResult(
+                    await apiPatch(`/api/v1/payments/${encodeURIComponent(payment_id)}/posted`, {
+                        is_posted: is_posted ? 1 : 0
+                    })
+                );
             } catch (err) {
                 return errorResult(err);
             }
